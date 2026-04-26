@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Study Buddy</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0e0e10; --surface: #17171a; --surface2: #1f1f24;
+      --border: rgba(255,255,255,0.08); --accent: #b5f0a5;
+      --accent2: #f0e6a5; --accent3: #a5d4f0;
+      --text: #f0efe8; --muted: rgba(240,239,232,0.5); --danger: #f0a5a5;
+    }
+    body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+    .app { max-width: 760px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+
+    .header { display: flex; align-items: center; gap: 12px; margin-bottom: 2rem; }
+    .logo { width: 36px; height: 36px; border-radius: 10px; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+    .title { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+    .subtitle { font-size: 12px; color: var(--muted); margin-top: 1px; }
+
+    .server-bar { background: var(--surface); border: 0.5px solid var(--border); border-radius: 12px; padding: 12px 16px; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 10px; }
+    .server-bar input { flex: 1; background: transparent; border: none; outline: none; color: var(--text); font-size: 13px; font-family: monospace; }
+    .server-bar input::placeholder { color: var(--muted); }
+    .api-dot { width: 8px; height: 8px; border-radius: 50%; background: #555; flex-shrink: 0; transition: background 0.3s; }
+    .api-dot.ok { background: var(--accent); }
+    .api-label { font-size: 11px; color: var(--muted); flex-shrink: 0; }
+    .ping-btn { font-size: 11px; color: var(--accent3); cursor: pointer; background: none; border: none; font-family: 'DM Sans', sans-serif; flex-shrink: 0; }
+    .ping-btn:hover { text-decoration: underline; }
+
+    .tabs { display: flex; gap: 4px; background: var(--surface); border-radius: 10px; padding: 4px; margin-bottom: 1.5rem; }
+    .tab { flex: 1; padding: 8px; text-align: center; border-radius: 7px; font-size: 13px; font-weight: 500; cursor: pointer; color: var(--muted); transition: all 0.2s; border: none; background: transparent; font-family: 'DM Sans', sans-serif; }
+    .tab.active { background: var(--surface2); color: var(--text); }
+
+    .panel { display: none; } .panel.active { display: block; }
+
+    textarea { width: 100%; background: var(--surface); border: 0.5px solid var(--border); border-radius: 12px; padding: 14px 16px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; resize: vertical; min-height: 140px; outline: none; line-height: 1.6; }
+    textarea:focus { border-color: rgba(181,240,165,0.3); }
+    textarea::placeholder { color: var(--muted); }
+
+    .row { display: flex; gap: 10px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
+    .btn { padding: 9px 18px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
+    .btn-primary { background: var(--accent); color: #0e0e10; }
+    .btn-primary:hover { opacity: 0.88; transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+    .btn-ghost { background: var(--surface2); color: var(--text); border: 0.5px solid var(--border); }
+    .btn-ghost:hover { border-color: rgba(255,255,255,0.2); }
+    .count-sel { background: var(--surface2); border: 0.5px solid var(--border); color: var(--text); border-radius: 8px; padding: 9px 12px; font-size: 13px; font-family: 'DM Sans', sans-serif; outline: none; }
+
+    .loading { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; padding: 1.5rem 0; }
+    .spinner { width: 18px; height: 18px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .fc-progress { height: 3px; background: var(--surface2); border-radius: 2px; margin-bottom: 1rem; }
+    .fc-progress-bar { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.3s; }
+    .fc-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 16px; padding: 2rem; margin-bottom: 1rem; cursor: pointer; min-height: 160px; display: flex; flex-direction: column; justify-content: space-between; transition: border-color 0.2s; }
+    .fc-card:hover { border-color: rgba(255,255,255,0.15); }
+    .fc-tag { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+    .fc-front { font-size: 17px; font-weight: 500; line-height: 1.5; }
+    .fc-back { display: none; font-size: 14px; color: var(--muted); line-height: 1.6; border-top: 0.5px solid var(--border); margin-top: 16px; padding-top: 16px; }
+    .fc-card.flipped .fc-back { display: block; }
+    .fc-hint { font-size: 11px; color: var(--muted); text-align: right; }
+    .fc-nav { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+
+    .q-card { background: var(--surface); border: 0.5px solid var(--border); border-radius: 16px; padding: 1.5rem; margin-bottom: 1rem; }
+    .q-num { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent2); margin-bottom: 8px; }
+    .q-text { font-size: 16px; font-weight: 500; line-height: 1.5; margin-bottom: 1.2rem; }
+    .q-options { display: grid; gap: 8px; }
+    .q-opt { background: var(--surface2); border: 0.5px solid var(--border); border-radius: 8px; padding: 10px 14px; font-size: 14px; cursor: pointer; text-align: left; color: var(--text); font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
+    .q-opt:hover:not(:disabled) { border-color: rgba(255,255,255,0.2); }
+    .q-opt.correct { background: rgba(181,240,165,0.12); border-color: var(--accent); color: var(--accent); }
+    .q-opt.wrong { background: rgba(240,165,165,0.12); border-color: var(--danger); color: var(--danger); }
+    .q-opt:disabled { cursor: default; }
+    .q-explanation { margin-top: 12px; font-size: 13px; color: var(--muted); line-height: 1.6; background: var(--surface2); border-radius: 8px; padding: 10px 14px; display: none; }
+    .q-explanation.show { display: block; }
+    .score-box { background: var(--surface); border: 0.5px solid var(--border); border-radius: 16px; padding: 2rem; text-align: center; margin-bottom: 1.5rem; }
+    .score-num { font-family: 'Syne', sans-serif; font-size: 56px; font-weight: 800; }
+    .score-label { color: var(--muted); font-size: 14px; margin-top: 4px; }
+
+    .chat-messages { background: var(--surface); border: 0.5px solid var(--border); border-radius: 16px; padding: 1rem; min-height: 260px; max-height: 380px; overflow-y: auto; margin-bottom: 10px; display: flex; flex-direction: column; gap: 12px; }
+    .msg { display: flex; gap: 10px; align-items: flex-start; }
+    .msg-avatar { width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+    .msg.user .msg-avatar { background: rgba(240,230,165,0.2); order: 2; }
+    .msg.ai .msg-avatar { background: rgba(181,240,165,0.2); }
+    .msg-bubble { background: var(--surface2); border-radius: 10px; padding: 10px 14px; font-size: 14px; line-height: 1.6; max-width: 86%; }
+    .msg.user { flex-direction: row-reverse; }
+    .msg.user .msg-bubble { background: rgba(240,230,165,0.1); border: 0.5px solid rgba(240,230,165,0.15); }
+    .chat-input-row { display: flex; gap: 8px; }
+    .chat-input { flex: 1; background: var(--surface); border: 0.5px solid var(--border); border-radius: 10px; padding: 10px 14px; color: var(--text); font-size: 14px; font-family: 'DM Sans', sans-serif; outline: none; min-height: 44px; resize: none; }
+    .chat-input:focus { border-color: rgba(181,240,165,0.3); }
+    .context-note { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+    .context-chip { display: inline-block; background: rgba(181,240,165,0.1); border: 0.5px solid rgba(181,240,165,0.25); border-radius: 6px; padding: 2px 8px; font-size: 11px; color: var(--accent); margin-left: 6px; }
+    .empty-state { text-align: center; padding: 2rem; color: var(--muted); font-size: 14px; }
+    .error { background: rgba(240,165,165,0.1); border: 0.5px solid var(--danger); border-radius: 10px; padding: 10px 14px; font-size: 13px; color: var(--danger); margin-top: 10px; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="logo">📚</div>
+    <div>
+      <div class="title">Study Buddy</div>
+      <div class="subtitle">FastAPI + Groq · API key stays on server</div>
+    </div>
+  </div>
+
+  <!-- Backend URL bar (no API key here!) -->
+  <div class="server-bar">
+    <div class="api-dot" id="apiDot"></div>
+    <div class="api-label">Backend URL</div>
+    <input type="text" id="backendUrl" value="http://localhost:8000" placeholder="http://localhost:8000" oninput="resetDot()">
+    <button class="ping-btn" onclick="pingServer()">Test connection</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('notes')">📝 Notes</button>
+    <button class="tab" onclick="switchTab('flashcards')">🃏 Flashcards</button>
+    <button class="tab" onclick="switchTab('quiz')">🧠 Quiz</button>
+    <button class="tab" onclick="switchTab('chat')">💬 Ask AI</button>
+  </div>
+
+  <!-- Notes -->
+  <div class="panel active" id="panel-notes">
+    <textarea id="notesInput" placeholder="Paste your study notes, textbook excerpt, or any topic here...&#10;&#10;Example: The mitochondria is the powerhouse of the cell..."></textarea>
+    <div class="row">
+      <button class="btn btn-primary" onclick="saveNotes()">Save Notes</button>
+      <span id="notesSaved" style="font-size:12px;color:var(--accent);display:none;">✓ Saved!</span>
+    </div>
+    <div id="notesStatus" style="margin-top:12px;font-size:13px;color:var(--muted);"></div>
+  </div>
+
+  <!-- Flashcards -->
+  <div class="panel" id="panel-flashcards">
+    <div class="row" style="margin-bottom:1rem;margin-top:0;">
+      <select class="count-sel" id="fcCount">
+        <option value="5">5 cards</option>
+        <option value="8" selected>8 cards</option>
+        <option value="12">12 cards</option>
+      </select>
+      <button class="btn btn-primary" id="genFCBtn" onclick="generateFlashcards()">Generate Flashcards</button>
+    </div>
+    <div id="fcOutput"></div>
+  </div>
+
+  <!-- Quiz -->
+  <div class="panel" id="panel-quiz">
+    <div class="row" style="margin-bottom:1rem;margin-top:0;">
+      <select class="count-sel" id="qCount">
+        <option value="3">3 questions</option>
+        <option value="5" selected>5 questions</option>
+        <option value="8">8 questions</option>
+      </select>
+      <button class="btn btn-primary" id="genQBtn" onclick="generateQuiz()">Generate Quiz</button>
+    </div>
+    <div id="qOutput"></div>
+  </div>
+
+  <!-- Chat -->
+  <div class="panel" id="panel-chat">
+    <div class="context-note">Ask anything about your notes <span class="context-chip" id="contextStatus">no notes loaded</span></div>
+    <div class="chat-messages" id="chatMessages">
+      <div class="empty-state">Ask me anything! Save notes first to get context-aware answers.</div>
+    </div>
+    <div class="chat-input-row">
+      <textarea class="chat-input" id="chatInput" placeholder="Explain this concept more simply..." rows="1" onkeydown="chatKey(event)"></textarea>
+      <button class="btn btn-primary" onclick="sendChat()">Send</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let notes = '';
+  let flashcards = [];
+  let fcIndex = 0;
+  let quizData = [];
+  let quizAnswers = {};
+  let chatHistory = [];
+
+  function getBase() { return document.getElementById('backendUrl').value.replace(/\/$/, ''); }
+  function resetDot() { document.getElementById('apiDot').className = 'api-dot'; }
+
+  async function pingServer() {
+    try {
+      const r = await fetch(getBase() + '/');
+      document.getElementById('apiDot').className = 'api-dot' + (r.ok ? ' ok' : '');
+    } catch { document.getElementById('apiDot').className = 'api-dot'; alert('Cannot reach backend. Make sure it is running.'); }
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.tab').forEach((t, i) => t.classList.toggle('active', ['notes','flashcards','quiz','chat'][i] === tab));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('panel-' + tab).classList.add('active');
+  }
+
+  function saveNotes() {
+    notes = document.getElementById('notesInput').value.trim();
+    if (!notes) return;
+    const s = document.getElementById('notesSaved');
+    s.style.display = 'inline';
+    setTimeout(() => s.style.display = 'none', 2000);
+    document.getElementById('notesStatus').textContent = `${notes.length} characters saved · Ready to generate`;
+    document.getElementById('contextStatus').textContent = 'notes loaded ✓';
+    document.getElementById('contextStatus').style.color = 'var(--accent)';
+  }
+
+  async function post(endpoint, body) {
+    const r = await fetch(getBase() + endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    if (!r.ok) { const e = await r.json(); throw new Error(e.detail || 'Server error'); }
+    return r.json();
+  }
+
+  function parseJSON(text) {
+    const m = text.match(/```json\s*([\s\S]*?)```/) || text.match(/```\s*([\s\S]*?)```/);
+    return JSON.parse(m ? m[1] : text.trim());
+  }
+
+  async function generateFlashcards() {
+    if (!notes) { document.getElementById('fcOutput').innerHTML = '<div class="error">Please save your notes first.</div>'; return; }
+    const n = +document.getElementById('fcCount').value;
+    document.getElementById('genFCBtn').disabled = true;
+    document.getElementById('fcOutput').innerHTML = '<div class="loading"><div class="spinner"></div>Generating flashcards...</div>';
+    try {
+      const data = await post('/flashcards', { notes, count: n });
+      flashcards = parseJSON(data.flashcards);
+      fcIndex = 0;
+      renderFlashcards();
+    } catch(e) {
+      document.getElementById('fcOutput').innerHTML = '<div class="error">Error: ' + e.message + '</div>';
+    }
+    document.getElementById('genFCBtn').disabled = false;
+  }
+
+  function renderFlashcards() {
+    if (!flashcards.length) return;
+    const fc = flashcards[fcIndex];
+    const pct = (fcIndex / flashcards.length * 100).toFixed(0);
+    document.getElementById('fcOutput').innerHTML = `
+      <div class="fc-progress"><div class="fc-progress-bar" style="width:${pct}%"></div></div>
+      <div class="fc-card" id="fcCard" onclick="flipCard()">
+        <div>
+          <div class="fc-tag">Card ${fcIndex+1} of ${flashcards.length}</div>
+          <div class="fc-front">${fc.front}</div>
+          <div class="fc-back">${fc.back}</div>
+        </div>
+        <div class="fc-hint">Tap to reveal answer</div>
+      </div>
+      <div class="fc-nav">
+        <button class="btn btn-ghost" onclick="fcNav(-1)" ${fcIndex===0?'disabled':''}>← Prev</button>
+        <span style="font-size:13px;color:var(--muted)">${fcIndex+1} / ${flashcards.length}</span>
+        <button class="btn btn-ghost" onclick="fcNav(1)" ${fcIndex===flashcards.length-1?'disabled':''}>Next →</button>
+      </div>`;
+  }
+
+  function flipCard() {
+    const c = document.getElementById('fcCard');
+    c.classList.toggle('flipped');
+    const h = c.querySelector('.fc-hint');
+    if(h) h.textContent = c.classList.contains('flipped') ? 'Showing answer' : 'Tap to reveal answer';
+  }
+  function fcNav(d) { fcIndex = Math.max(0, Math.min(flashcards.length-1, fcIndex+d)); renderFlashcards(); }
+
+  async function generateQuiz() {
+    if (!notes) { document.getElementById('qOutput').innerHTML = '<div class="error">Please save your notes first.</div>'; return; }
+    const n = +document.getElementById('qCount').value;
+    document.getElementById('genQBtn').disabled = true;
+    quizAnswers = {};
+    document.getElementById('qOutput').innerHTML = '<div class="loading"><div class="spinner"></div>Generating quiz...</div>';
+    try {
+      const data = await post('/quiz', { notes, count: n });
+      quizData = parseJSON(data.quiz);
+      renderQuiz();
+    } catch(e) {
+      document.getElementById('qOutput').innerHTML = '<div class="error">Error: ' + e.message + '</div>';
+    }
+    document.getElementById('genQBtn').disabled = false;
+  }
+
+  function renderQuiz() {
+    const done = Object.keys(quizAnswers).length === quizData.length && quizData.length > 0;
+    let html = '';
+    if (done) {
+      const correct = quizData.filter((q,i) => quizAnswers[i] === q.answer).length;
+      const pct = Math.round(correct/quizData.length*100);
+      const color = pct >= 80 ? 'var(--accent)' : pct >= 60 ? 'var(--accent2)' : 'var(--danger)';
+      html += `<div class="score-box"><div class="score-num" style="color:${color}">${pct}%</div>
+        <div class="score-label">${correct} of ${quizData.length} correct</div>
+        <button class="btn btn-ghost" style="margin-top:1rem;" onclick="quizAnswers={};renderQuiz()">Retake</button></div>`;
+    }
+    quizData.forEach((q, i) => {
+      const answered = quizAnswers[i] !== undefined;
+      html += `<div class="q-card"><div class="q-num">Question ${i+1}</div>
+        <div class="q-text">${q.question}</div><div class="q-options">`;
+      q.options.forEach(opt => {
+        let cls = 'q-opt';
+        if (answered) { if (opt===q.answer) cls+=' correct'; else if (opt===quizAnswers[i]) cls+=' wrong'; }
+        html += `<button class="${cls}" ${answered?'disabled':''} onclick="answerQ(${i},'${opt.replace(/'/g,"\\'")}')">${opt}</button>`;
+      });
+      html += `</div><div class="q-explanation ${answered?'show':''}">${q.explanation||''}</div></div>`;
+    });
+    document.getElementById('qOutput').innerHTML = html;
+  }
+
+  function answerQ(i, opt) { quizAnswers[i] = opt; renderQuiz(); }
+
+  function appendMsg(role, text) {
+    const box = document.getElementById('chatMessages');
+    if (box.querySelector('.empty-state')) box.innerHTML = '';
+    box.innerHTML += `<div class="msg ${role}">
+      <div class="msg-avatar">${role==='user'?'🙋':'🤖'}</div>
+      <div class="msg-bubble">${text.replace(/\n/g,'<br>')}</div>
+    </div>`;
+    box.scrollTop = box.scrollHeight;
+  }
+
+  async function sendChat() {
+    const input = document.getElementById('chatInput');
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    appendMsg('user', text);
+    chatHistory.push({ role: 'user', content: text });
+    const box = document.getElementById('chatMessages');
+    const loader = document.createElement('div');
+    loader.className = 'loading';
+    loader.innerHTML = '<div class="spinner"></div>Thinking...';
+    box.appendChild(loader);
+    try {
+      const data = await post('/chat', { messages: chatHistory, notes });
+      loader.remove();
+      chatHistory.push({ role: 'assistant', content: data.reply });
+      appendMsg('ai', data.reply);
+    } catch(e) {
+      loader.remove();
+      appendMsg('ai', 'Error: ' + e.message);
+    }
+  }
+
+  function chatKey(e) { if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); } }
+</script>
+</body>
+</html>
